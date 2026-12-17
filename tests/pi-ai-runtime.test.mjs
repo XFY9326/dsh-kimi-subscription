@@ -142,6 +142,31 @@ test('K3.1 models are added only while the installed catalog lacks them', () => 
   assert.equal(withK31ProModels(legacy), legacy)
 })
 
+test('K3.1 ordering is stable across native, partial and legacy catalogs', () => {
+  const k3 = { id: 'k3', name: 'Kimi K3' }
+  const compact = { id: 'k3-256k' }
+  const pro = { id: 'k3.1-pro', name: 'Native Pro' }
+  const fast = { id: 'k3.1-pro-highspeed', name: 'Native Highspeed' }
+  const unknown = { id: 'future-model' }
+  const tail = { id: 'kimi-for-coding' }
+  for (const catalog of [
+    [k3, compact, tail, unknown],
+    [k3, compact, pro, tail, unknown],
+    [k3, compact, fast, tail, unknown],
+    [k3, compact, fast, pro, tail, unknown],
+    [fast, pro, k3, compact, tail, unknown],
+  ]) {
+    const ordered = withK31ProModels(Object.freeze(catalog))
+    assert.deepEqual(ordered.map(model => model.id), [
+      pro.id, fast.id, k3.id, compact.id, tail.id, unknown.id,
+    ])
+    if (catalog.includes(pro)) assert.equal(ordered[0], pro)
+    if (catalog.includes(fast)) assert.equal(ordered[1], fast)
+    assert.equal(ordered[5], unknown)
+    assert.deepEqual(withK31ProModels(ordered), ordered)
+  }
+})
+
 test('a K3.1 Pro request names its model and never disables thinking', async () => {
   const provider = createKimiSubscriptionProvider()
   const model = provider.getModels().find(entry => entry.id === 'k3.1-pro')
