@@ -58,10 +58,14 @@ test('bundle contributes one host row and one DSH client module', async () => {
   assert.deepEqual(incompatiblePeers(manifest, '0.2.1-rc.5'), [])
   assert.deepEqual(incompatiblePeers(manifest, '0.2.2-rc.1'), [])
   assert.deepEqual(incompatiblePeers(manifest, '0.2.3-alpha.2'), [])
-  // The next line is still refused, so the range is a claim about the 0.2 line
-  // rather than an unbounded "any future host" promise.
+  // Admit only the specifically reviewed new host; do not silently claim future releases.
   assert.notDeepEqual(incompatiblePeers(manifest, '0.3.0-rc.1'), [])
+  assert.deepEqual(incompatiblePeers(manifest, '0.3.0-rc.3'), [])
+  assert.notDeepEqual(incompatiblePeers(manifest, '0.3.0-rc.4'), [])
+  assert.notDeepEqual(incompatiblePeers(manifest, '0.3.0'), [])
+  assert.equal(semver.satisfies('0.3.0-rc.3', manifest.engines.dsh, { includePrerelease: true }), true)
   const compatibility = JSON.parse(await text('compatibility.json'))
+  assert.equal(manifest.engines.dsh, compatibility.acceptedRuntimeRange)
   // One range governs every host peer, and the recorded acceptance range must
   // name it, so the metadata cannot drift away from what the gate reads.
   for (const peerRange of Object.entries(manifest.peerDependencies)
@@ -169,4 +173,16 @@ test('host keeps subscription route separate from generic kimi-coding configurat
   assert.match(runtime, /kimiCodingProvider/u)
   assert.match(runtime, /provider:\s*PROVIDER/u)
   assert.doesNotMatch(host, /registerConfigurableProviders/u)
+})
+
+// Resolve the real client packages too, not only the Host-side adapter.
+test('the candidate host supplies every declared client injection package', async t => {
+  if (process.env.DSH_KIMI_TEST_HOST !== 'dsh-0.3.0') return t.skip('candidate host only')
+  const manifest = JSON.parse(await text('package.json'))
+  const host = JSON.parse(await text('tests/hosts/dsh-0.3.0/package.json'))
+  for (const name of manifest.dsh.client.inject) {
+    assert.equal(host.devDependencies[name], '0.3.0-rc.3', name)
+    const file = new URL(`../tests/hosts/dsh-0.3.0/node_modules/${name}/package.json`, import.meta.url)
+    assert.equal(JSON.parse(await readFile(file, 'utf8')).version, '0.3.0-rc.3', name)
+  }
 })
