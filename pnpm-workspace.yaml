@@ -2,6 +2,8 @@
 # versions installed under tests/hosts.
 packages:
   - tests/hosts/*
+  # The 0.3 candidate is independently resolved until its lock is generated and validated.
+  - '!tests/hosts/dsh-0.3.0'
 
 # Each DSH release ships one pi-ai, which its llm-pi-ai adapter and this
 # plugin both load. Pair them the same way here; the adapters' own ranges

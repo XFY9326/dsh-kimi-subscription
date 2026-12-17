@@ -2,9 +2,32 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { apply as applyRetry } from '@deepseek-ai/dsh-llm-retry'
-import { Session } from '@deepseek-ai/dsh-session'
+import * as sessionApi from '@deepseek-ai/dsh-session'
 
 import { apply, PROVIDER } from '../src/index.js'
+
+// DSH 0.3 separates the Session interface from its concrete implementation.
+// Keep the real host append/serialization checks on both generations, without
+// requiring a persistent store or running a DSH profile.
+let createSession
+if (typeof sessionApi.Session?.create === 'function') {
+  createSession = id => sessionApi.Session.create(id)
+} else {
+  const { Session } = await import('@deepseek-ai/dsh-session-store')
+  const { ArraySessionData } = await import('@deepseek-ai/dsh-session-data')
+  // Only detached event-log operations are used by this harness. Projection
+  // state is replayed below; unexpected SessionDataService access must fail.
+  const unusedService = new Proxy({}, {
+    get() { assert.fail('retry tests must not use a SessionData service') },
+  })
+  createSession = id => Session.fromData(
+    new ArraySessionData(
+      sessionApi.checkSessionLog(id, undefined, undefined, undefined, 'snapshot'),
+      unusedService,
+    ),
+    { mode: 'create' },
+  )
+}
 
 const RETRYABLE_CODES = Object.freeze([
   'EMPTY_RESPONSE', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'AUTH',
@@ -38,7 +61,7 @@ function pluginPolicy(t) {
 
 function retryHarness(t, policy) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const session = Session.create('offline-kimi-retry-test')
+  const session = createSession('offline-kimi-retry-test')
   const controller = new AbortController()
   const projections = new Map()
   // Replay the executor's own reducer over real, validated Session events.

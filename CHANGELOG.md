@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Prepare DSH 0.3.x compatibility: admit the entire 0.3 minor line (including prereleases), excluding 0.4.0 and its prereleases, Cordis 4.2.1 and pi-ai 1.9.0 peers, and a pinned candidate-host regression suite. Validation is pending; no new release or verified-support claim.
+
 ## 1.5.2 — 2026-12-12
 
 - Fix [#8](https://github.com/BaronCyrus/dsh-kimi-subscription/issues/8) on DSH 0.2.3-alpha.2. After a tool returned an image, each later request that retained it failed with `Image request maxImageBytes must be a positive integer.` Update the plugin, fully restart DSH and retry in the same conversation.
