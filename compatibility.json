@@ -1,6 +1,6 @@
 {
   "latestTested": "0.2.3-alpha.2",
-  "acceptedRuntimeRange": ">=0.1.1-rc.2 <0.3.0-0 || 0.3.0-rc.3",
+  "acceptedRuntimeRange": ">=0.1.1-rc.2 <0.4.0-0",
   "supported": [
     "0.1.1-rc.2",
     "0.1.2-alpha.2",

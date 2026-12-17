@@ -58,12 +58,16 @@ test('bundle contributes one host row and one DSH client module', async () => {
   assert.deepEqual(incompatiblePeers(manifest, '0.2.1-rc.5'), [])
   assert.deepEqual(incompatiblePeers(manifest, '0.2.2-rc.1'), [])
   assert.deepEqual(incompatiblePeers(manifest, '0.2.3-alpha.2'), [])
-  // Admit only the specifically reviewed new host; do not silently claim future releases.
-  assert.notDeepEqual(incompatiblePeers(manifest, '0.3.0-rc.1'), [])
-  assert.deepEqual(incompatiblePeers(manifest, '0.3.0-rc.3'), [])
-  assert.notDeepEqual(incompatiblePeers(manifest, '0.3.0-rc.4'), [])
-  assert.notDeepEqual(incompatiblePeers(manifest, '0.3.0'), [])
-  assert.equal(semver.satisfies('0.3.0-rc.3', manifest.engines.dsh, { includePrerelease: true }), true)
+  // Admit the full 0.3 line, including prereleases, using the host's semver policy.
+  // Keep the 0.4 line closed, even before its first stable release.
+  for (const version of ['0.3.0-alpha.1', '0.3.0-beta.1', '0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0', '0.3.1-alpha.1', '0.3.1', '0.3.99']) {
+    assert.deepEqual(incompatiblePeers(manifest, version), [], version)
+    assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), true, version)
+  }
+  for (const version of ['0.4.0-0', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0', '1.0.0']) {
+    assert.notDeepEqual(incompatiblePeers(manifest, version), [], version)
+    assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), false, version)
+  }
   const compatibility = JSON.parse(await text('compatibility.json'))
   assert.equal(manifest.engines.dsh, compatibility.acceptedRuntimeRange)
   // One range governs every host peer, and the recorded acceptance range must
