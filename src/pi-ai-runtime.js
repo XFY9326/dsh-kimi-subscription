@@ -255,6 +255,8 @@ export function createKimiSubscriptionProvider({ onAuthRejected, oauth, fetchImp
   })
   const models = Object.freeze(withK31ProModels(base.getModels()).map(model => Object.freeze({
     ...withKimiCodeMetadata(model),
+    // K3.1 subscription usage is metered by plan quota, not per-token billing.
+    ...(K31_PRO_MODELS.some(entry => entry.id === model.id) ? { cost: K31_PRO_MODEL_PATCH.cost } : {}),
     provider: PROVIDER,
   })))
   return Object.freeze({
