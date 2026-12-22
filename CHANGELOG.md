@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Kimi K3.2 Flash and target DSH 0.3.0-rc.4 in the candidate host regression suite.
+
 - Prepare DSH 0.3.x compatibility: admit the entire 0.3 minor line (including prereleases), excluding 0.4.0 and its prereleases, Cordis 4.2.1 and pi-ai 1.9.0 peers, and a pinned candidate-host regression suite. Validation is pending; no new release or verified-support claim.
 
 ## 1.5.2 — 2026-12-12

@@ -46,7 +46,7 @@ test('kimi-for-coding carries K2.8 Preview metadata', () => {
   assert.deepEqual(model.thinkingLevelMap, LOW_HIGH_MAX)
 })
 
-// https://www.kimi.com/code/docs/kimi-code/models.html lists these six IDs,
+// https://www.kimi.com/code/docs/kimi-code/models.html lists these seven IDs,
 // in this order, with these model versions and context windows. The Open
 // Platform's IDs (`kimi-k3.1-pro`, `kimi-k2.7-code-highspeed`, ...) are not
 // Kimi Code's: Kimi Code serves an ID outside its table with K2.8 Preview
@@ -54,6 +54,7 @@ test('kimi-for-coding carries K2.8 Preview metadata', () => {
 test('the model list follows Kimi Code model documentation', () => {
   const models = createKimiSubscriptionProvider().getModels()
   assert.deepEqual(models.map(model => [model.id, model.name, model.contextWindow]), [
+    ['k3.2-flash', 'Kimi K3.2 Flash', 1048576],
     ['k3.1-pro', 'Kimi K3.1 Pro', 1048576],
     ['k3.1-pro-highspeed', 'Kimi K3.1 Pro Highspeed', 1048576],
     ['k3', 'Kimi K3', 1048576],
@@ -110,9 +111,9 @@ test('K3.1 Pro and K3.1 Pro Highspeed follow Kimi Code model documentation', () 
   const models = createKimiSubscriptionProvider().getModels()
   const ids = models.map(model => model.id)
   assert.equal(new Set(ids).size, ids.length, 'model ids must be unique')
-  assert.deepEqual(ids.slice(0, 3), ['k3.1-pro', 'k3.1-pro-highspeed', 'k3'])
+  assert.deepEqual(ids.slice(0, 4), ['k3.2-flash', 'k3.1-pro', 'k3.1-pro-highspeed', 'k3'])
   const k3 = models.find(model => model.id === 'k3')
-  for (const [id, name] of [['k3.1-pro', 'Kimi K3.1 Pro'], ['k3.1-pro-highspeed', 'Kimi K3.1 Pro Highspeed']]) {
+  for (const [id, name] of [['k3.2-flash', 'Kimi K3.2 Flash'], ['k3.1-pro', 'Kimi K3.1 Pro'], ['k3.1-pro-highspeed', 'Kimi K3.1 Pro Highspeed']]) {
     const model = models.find(entry => entry.id === id)
     assert.equal(model.name, name)
     assert.equal(model.provider, PROVIDER)
@@ -133,9 +134,9 @@ test('K3.1 models are added only while the installed catalog lacks them', () => 
   const k3 = { id: 'k3', name: 'Kimi K3', api: 'anthropic-messages', contextWindow: 1048576 }
   const upstream = { id: 'k3.1-pro', name: 'Upstream K3.1 Pro', api: 'anthropic-messages', contextWindow: 1048576 }
   const merged = withK31ProModels([upstream, k3])
-  assert.deepEqual(merged.map(model => model.id), ['k3.1-pro', 'k3.1-pro-highspeed', 'k3'])
-  assert.equal(merged[0], upstream, 'an entry pi-ai ships is kept as it is')
-  assert.equal(merged[1].name, 'Kimi K3.1 Pro Highspeed')
+  assert.deepEqual(merged.map(model => model.id), ['k3.2-flash', 'k3.1-pro', 'k3.1-pro-highspeed', 'k3'])
+  assert.equal(merged[1], upstream, 'an entry pi-ai ships is kept as it is')
+  assert.equal(merged[2].name, 'Kimi K3.1 Pro Highspeed')
 
   // Without k3 there is no Kimi Code protocol entry to start from.
   const legacy = [{ id: 'kimi-for-coding' }]
@@ -158,11 +159,11 @@ test('K3.1 ordering is stable across native, partial and legacy catalogs', () =>
   ]) {
     const ordered = withK31ProModels(Object.freeze(catalog))
     assert.deepEqual(ordered.map(model => model.id), [
-      pro.id, fast.id, k3.id, compact.id, tail.id, unknown.id,
+      'k3.2-flash', pro.id, fast.id, k3.id, compact.id, tail.id, unknown.id,
     ])
-    if (catalog.includes(pro)) assert.equal(ordered[0], pro)
-    if (catalog.includes(fast)) assert.equal(ordered[1], fast)
-    assert.equal(ordered[5], unknown)
+    if (catalog.includes(pro)) assert.equal(ordered[1], pro)
+    if (catalog.includes(fast)) assert.equal(ordered[2], fast)
+    assert.equal(ordered[6], unknown)
     assert.deepEqual(withK31ProModels(ordered), ordered)
   }
 })
@@ -189,6 +190,36 @@ test('a K3.1 Pro request names its model and never disables thinking', async () 
   for (const { url, body } of requests) {
     assert.ok(url.startsWith(kimiModelUrl()), url)
     assert.equal(body.model, 'k3.1-pro')
+  }
+  // No level chosen: no thinking field at all, so Kimi applies the model default (high).
+  assert.deepEqual(sentThinking(requests[0].body), [])
+  for (const [index, effort] of [[1, 'low'], [2, 'high'], [3, 'max']]) {
+    assert.equal(effortOf(requests[index].body), effort)
+  }
+})
+
+test('a K3.2 Flash request names its model and never disables thinking', async () => {
+  const provider = createKimiSubscriptionProvider()
+  const model = provider.getModels().find(entry => entry.id === 'k3.2-flash')
+  const requests = []
+  const fetch = async (url, init) => {
+    requests.push({ url: String(url), body: JSON.parse(init.body) })
+    return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'offline test' } }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  const context = { messages: [{ role: 'user', content: 'hello', timestamp: 0 }] }
+  for (const reasoning of [undefined, 'low', 'high', 'max']) {
+    const options = { apiKey: 'FAKE_SUBSCRIPTION_KEY_FOR_TESTS', fetch, maxRetries: 0, ...reasoning === undefined ? {} : { reasoning } }
+    const events = []
+    for await (const event of provider.streamSimple(model, context, options)) events.push(event)
+    assert.equal(events.at(-1).type, 'error')
+  }
+  assert.equal(requests.length, 4)
+  for (const { url, body } of requests) {
+    assert.ok(url.startsWith(kimiModelUrl()), url)
+    assert.equal(body.model, 'k3.2-flash')
   }
   // No level chosen: no thinking field at all, so Kimi applies the model default (high).
   assert.deepEqual(sentThinking(requests[0].body), [])

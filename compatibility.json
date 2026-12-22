@@ -45,6 +45,7 @@
     "0.2.3-alpha.2": "Offline tests use the published DSH 0.2.3-alpha.2 packages, Cordis 4.2.0-alpha.1, schemastery 3.20.0-alpha.1 and pi-ai 1.3.0. The registered adapter and local attachment store project a read_image result into both the next request and a later text turn. The adapter allocates 768 KiB per image before base64 and requests offloading ten occurrences at 51 images. Connection tests exercise the WebServer authorization hook with and without an authenticated peer. No live model calls, real credential reads or desktop GUI verification."
   },
   "pendingValidation": {
-    "0.3.0-rc.3": "Candidate only. Official tagged sources confirm Cordis 4.2.1, Schemastery 3.20.1, pi-ai 1.9.0, PiAiAdapter and Connection RPC contracts and the settings/composer slots. Run the separate host regression suite before recording support; no GUI, real credentials or live model requests verified."
+    "0.3.0-rc.3": "Candidate only. Official tagged sources confirm Cordis 4.2.1, Schemastery 3.20.1, pi-ai 1.9.0, PiAiAdapter and Connection RPC contracts and the settings/composer slots. Run the separate host regression suite before recording support; no GUI, real credentials or live model requests verified.",
+    "0.3.0-rc.4": "Candidate host regression suite pinned to rc.4; support remains pending CI validation."
   }
 }

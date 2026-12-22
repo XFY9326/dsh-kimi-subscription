@@ -130,8 +130,8 @@ const withKimiCodeMetadata = model => {
   return patch === undefined ? model : Object.freeze({ ...model, ...patch })
 }
 
-// Kimi Code added K3.1 Pro and K3.1 Pro Highspeed, which older pi-ai releases
-// do not list. Both are K3-series models on the same endpoint as `k3`, so each
+// Kimi Code added K3.2 Flash, K3.1 Pro and K3.1 Pro Highspeed, which older pi-ai releases
+// do not list. These are K3-series models on the same endpoint as `k3`, so each
 // starts from the installed catalog's `k3` entry, which carries the protocol
 // pi-ai speaks to Kimi Code. Kimi's model page gives the rest: up to 1M
 // context and low/high/max thinking (default high), which cannot be turned off;
@@ -140,6 +140,7 @@ const withKimiCodeMetadata = model => {
 // DSH never reads it.
 // https://www.kimi.com/code/docs/kimi-code/models.html
 const K31_PRO_MODELS = Object.freeze([
+  Object.freeze({ id: 'k3.2-flash', name: 'Kimi K3.2 Flash' }),
   Object.freeze({ id: 'k3.1-pro', name: 'Kimi K3.1 Pro' }),
   Object.freeze({ id: 'k3.1-pro-highspeed', name: 'Kimi K3.1 Pro Highspeed' }),
 ])
@@ -150,9 +151,9 @@ const K31_PRO_MODEL_PATCH = Object.freeze({
 })
 
 /**
- * Ensure K3.1 Pro models are present and ordered before K3.
+ * Ensure K3.2 Flash and K3.1 Pro models are present and ordered before K3.
  * @param catalog - pi-ai's Kimi Code models, in catalog order.
- * @returns the catalog with native or synthesized K3.1 models ahead of `k3`, the order
+ * @returns the catalog with native or synthesized newer models ahead of `k3`, the order
  *   of Kimi's model page; unchanged when there is no `k3` to start from.
  */
 export function withK31ProModels(catalog) {
@@ -255,7 +256,7 @@ export function createKimiSubscriptionProvider({ onAuthRejected, oauth, fetchImp
   })
   const models = Object.freeze(withK31ProModels(base.getModels()).map(model => Object.freeze({
     ...withKimiCodeMetadata(model),
-    // K3.1 subscription usage is metered by plan quota, not per-token billing.
+    // Subscription usage is metered by plan quota, not per-token billing.
     ...(K31_PRO_MODELS.some(entry => entry.id === model.id) ? { cost: K31_PRO_MODEL_PATCH.cost } : {}),
     provider: PROVIDER,
   })))
