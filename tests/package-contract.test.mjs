@@ -185,8 +185,8 @@ test('the candidate host supplies every declared client injection package', asyn
   const manifest = JSON.parse(await text('package.json'))
   const host = JSON.parse(await text('tests/hosts/dsh-0.3.0/package.json'))
   for (const name of manifest.dsh.client.inject) {
-    assert.equal(host.devDependencies[name], '0.3.0-rc.3', name)
+    assert.equal(host.devDependencies[name], '0.3.0-rc.4', name)
     const file = new URL(`../tests/hosts/dsh-0.3.0/node_modules/${name}/package.json`, import.meta.url)
-    assert.equal(JSON.parse(await readFile(file, 'utf8')).version, '0.3.0-rc.3', name)
+    assert.equal(JSON.parse(await readFile(file, 'utf8')).version, '0.3.0-rc.4', name)
   }
 })
